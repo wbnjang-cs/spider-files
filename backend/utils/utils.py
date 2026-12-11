@@ -16,18 +16,16 @@ def SafeFileName(name: str):
     
     cleaned = Path(name.replace("\\", "/")).name
 
-    if cleaned in ("", ".", "..") or any(c in INVALID_FILENAME_CHARS for c in cleaned) or any(ord(c) < 32 for c in cleaned):
+    if (
+        cleaned in ("", ".", "..")
+        or cleaned.endswith((" ", "."))
+        or any(c in INVALID_FILENAME_CHARS for c in cleaned)
+        or any(ord(c) < 32 for c in cleaned)
+    ):
         raise ValueError("Invalid file name")
     
     return cleaned
 
-
-def ResolveUploadDir(baseDir: Path, subPath: str | None):
-    base = baseDir.resolve()
-    target = base if not subPath else (base / subPath).resolve()
-    if not target.is_relative_to(base):
-        raise ValueError("Path escapes save directory")
-    return target
 
 def SaveAndHashFile(file: UploadFile, savePath: Path, fileName: str) -> bool:
     """

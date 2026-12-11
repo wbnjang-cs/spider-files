@@ -10,8 +10,7 @@ from utils import (
     GetSavePath,
     Check_File_Name_Exists,
     Verify_Token,
-    SafeFileName,
-    ResolveUploadDir
+    SafeFileName
 )
 
 
@@ -22,15 +21,10 @@ class DownloadRequest(BaseModel):
 
 
 @router.post("/uploadfile/")
-def create_upload_file(userFiles: list[UploadFile], Authentication: Annotated[str, Depends(Verify_Token)], savePath: str=None):
+def create_upload_file(userFiles: list[UploadFile], Authentication: Annotated[str, Depends(Verify_Token)]):
     uploadedFiles = []
     failedFiles = []
-    mainSavePath = GetSavePath()
-    
-    try:
-        savePath = ResolveUploadDir(mainSavePath, savePath)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid save path")
+    savePath = GetSavePath()
 
     for file in userFiles:
         try:
@@ -40,7 +34,7 @@ def create_upload_file(userFiles: list[UploadFile], Authentication: Annotated[st
             continue
     
         #Quick Check if file with same name exists. If it does, don't save file and return
-        if Check_File_Name_Exists(fileName, str(savePath)):
+        if Check_File_Name_Exists(fileName, str(savePath))or (savePath / fileName).exists():
             fileName = fileName + "(File with identical name already exists)"
             failedFiles.append(fileName)
             continue

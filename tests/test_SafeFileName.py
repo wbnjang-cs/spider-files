@@ -1,4 +1,4 @@
-from backend.utils.utils import SafeFileName
+from utils.utils import SafeFileName
 import pytest
 
 @pytest.mark.parametrize("input, expected", 
@@ -29,7 +29,9 @@ def test_SafeFileName(input, expected):
                           "myfile|.txt",
                           "myfile*.txt",
                           'myfile".txt',
-                          "line\nbreak.txt"])
+                          "line\nbreak.txt",
+                          "myfile.txt ",
+                          "myfile.txt."])
 def test_SafeFileName_ValueError(inputted_name):
     with pytest.raises(ValueError, match ="Invalid file name"):
         SafeFileName(inputted_name)
