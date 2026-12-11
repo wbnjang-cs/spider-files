@@ -7,11 +7,18 @@ from .config_utils import GetSavePath
 import string
 
 
+INVALID_FILENAME_CHARS = set('<>:"/\\|?*')
+
+
 def SafeFileName(name: str):
-    # treat both slash styles the same, then keep only the last piece
-    cleaned = Path(name.replace("\\", "/")).name
-    if cleaned in ("", ".", "..") or ":" in cleaned:
+    if name == None:
         raise ValueError("Invalid file name")
+    
+    cleaned = Path(name.replace("\\", "/")).name
+
+    if cleaned in ("", ".", "..") or any(c in INVALID_FILENAME_CHARS for c in cleaned) or any(ord(c) < 32 for c in cleaned):
+        raise ValueError("Invalid file name")
+    
     return cleaned
 
 
