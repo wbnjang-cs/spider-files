@@ -175,9 +175,10 @@ def Add_File(fileLocation: str, fileName: str, fileHash: str) -> bool:
             False : The file could not be added to the db, either because it was a duplicate
                     or because there was an error
     """
-    conn = sqlite3.connect(FILES_DB_PATH)
-    c = conn.cursor()
+    conn = None
     try:
+        conn = sqlite3.connect(FILES_DB_PATH)
+        c = conn.cursor()
         c.execute("""INSERT INTO files (fileLocation, fileName, fileHash) 
                     VALUES (?, ?, ?) """,
                     (fileLocation, fileName, fileHash))
@@ -192,7 +193,8 @@ def Add_File(fileLocation: str, fileName: str, fileHash: str) -> bool:
         print(f"Error in uploading file: {e}")
         return False
     finally:
-        conn.close()
+        if conn:
+            conn.close()
 #End of Add_File =======================================================================================================================
 
 
