@@ -197,6 +197,40 @@ def Add_File(fileLocation: str, fileName: str, fileHash: str) -> bool:
             conn.close()
 #End of Add_File =======================================================================================================================
 
+def Remove_File(fileLocation: str, fileName: str) -> bool:
+    """
+    Name: Remove_File
+
+    Function description:
+        Deletes the row for one file from the files table.
+
+    Inputs:
+        fileLocation: a str of the folder the file was saved in
+
+        fileName: a str that is the name of the file
+
+    Return value:
+        True : A row was deleted
+
+        False : No matching row, or there was an error
+    """
+    conn = None
+    try:
+        conn = sqlite3.connect(FILES_DB_PATH)
+        c = conn.execute(
+            "DELETE FROM files WHERE fileLocation = ? AND fileName = ?",
+            (fileLocation, fileName)
+        )
+        conn.commit()
+        return c.rowcount == 1
+
+    except Exception as e:
+        print(f"Failed to remove file from database: {e}")
+        return False
+
+    finally:
+        if conn:
+            conn.close()
 
 
 def Check_File_Name_Exists(fileName: str, fileLocation: str) -> bool:

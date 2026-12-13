@@ -7,10 +7,7 @@ import sqlite3
 def temp_db(tmp_path, monkeypatch):
     db_file = tmp_path / "test_files.db"
     monkeypatch.setattr(d, "FILES_DB_PATH", db_file)
-    conn = sqlite3.connect(d.FILES_DB_PATH)
-    conn.execute(d.FILES_TABLE_SQL.format(name="files"))
-    conn.commit()
-    conn.close()
+    d.Initialize_Files_Database()
     return pathlib.Path(db_file)
 
 def test_new_file(temp_db):
@@ -72,10 +69,10 @@ def test_duplicate_filename(temp_db):
     assert len(rows) == 2
 
 def test_unexpected_error(temp_db, monkeypatch):
-    def boom(*args, **kwargs):
+    def raiseRuntimeError(*args, **kwargs):
         raise RuntimeError("disk failure")
 
-    monkeypatch.setattr(d.sqlite3, "connect", boom)
+    monkeypatch.setattr(d.sqlite3, "connect", raiseRuntimeError)
 
     assert d.Add_File("fileLoc", "fileName", "fileHash") is False
 

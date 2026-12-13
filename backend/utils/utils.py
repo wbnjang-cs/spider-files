@@ -1,7 +1,7 @@
 from fastapi import UploadFile
 from hashlib import sha256
 from pathlib import Path
-from .db_utils import Add_File
+from .db_utils import Add_File, Remove_File
 import tempfile
 from .config_utils import GetSavePath
 import string
@@ -61,6 +61,8 @@ def SaveAndHashFile(file: UploadFile, savePath: Path, fileName: str) -> bool:
     savePath = saveDir / fileName
 
     try:
+        added = False
+        saveDir.mkdir(parents=True, exist_ok=True)
         #Sha256 object that takes in mbs and hashes them
         fileHasher = sha256()
         
@@ -87,6 +89,7 @@ def SaveAndHashFile(file: UploadFile, savePath: Path, fileName: str) -> bool:
 
         #If file is succesfully added to DB, make real file point to temp file
         if Add_File(str(saveDir), fileName, fileByteHash):
+            added = True
             Path(tempName).replace(savePath)
             return True
 
@@ -102,6 +105,9 @@ def SaveAndHashFile(file: UploadFile, savePath: Path, fileName: str) -> bool:
     except Exception as e:
         if tempName and Path(tempName).is_file():
             Path(tempName).unlink()
+
+        if added:
+            Remove_File(str(saveDir), fileName)
         
         print(f"Upload failed: error type {e}")
 
