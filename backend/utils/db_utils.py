@@ -241,19 +241,20 @@ def Check_File_Name_Exists(fileName: str, fileLocation: str) -> bool:
         Will check the db to see if the fileName already exists
 
     Inputs: 
-            dbPath: a path object that points to the db file
-
             fileName: a str that is the name of the file
 
+            fileLocation: a str that is the path of the folder that the file will be stored in
+
     Return value: 
-            True : The file already exists
+            True : The file already exists, or there was an error during the check
 
             False : The file doesn't already exist, it is new
     """
-    conn = sqlite3.connect(FILES_DB_PATH)
-    c = conn.cursor()
-
+    
+    conn = None
     try:
+        conn = sqlite3.connect(FILES_DB_PATH)
+        c = conn.cursor()
         c.execute("""SELECT 1 FROM files WHERE fileName=? AND fileLocation=?""",
                   (fileName, fileLocation))
         
@@ -268,7 +269,8 @@ def Check_File_Name_Exists(fileName: str, fileLocation: str) -> bool:
         return True
 
     finally:
-        conn.close()
+        if conn:
+            conn.close()
 #End of Check_File_Name_Exists =======================================================================================================================
 
 def Add_Token(token: str, pairedTime: float) -> bool:
