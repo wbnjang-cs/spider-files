@@ -274,9 +274,11 @@ def Check_File_Name_Exists(fileName: str, fileLocation: str) -> bool:
 #End of Check_File_Name_Exists =======================================================================================================================
 
 def Add_Token(token: str, pairedTime: float) -> bool:
-    conn = sqlite3.connect(TOKENS_DB_PATH)
-    c = conn.cursor()
+
+    conn = None
     try:
+        conn = sqlite3.connect(TOKENS_DB_PATH)
+        c = conn.cursor()
         c.execute("""INSERT INTO tokens (token, pairedTime)
                     VALUES (?, ?) """,
                     (token, pairedTime))
@@ -286,28 +288,34 @@ def Add_Token(token: str, pairedTime: float) -> bool:
         print(f"Error adding device: {e}")
         return False
     finally:
-        conn.close()
+        if conn:
+            conn.close()
 
 
 def Is_Valid_Token(token: str) -> bool:
     if not token:
         return False
 
-    conn = sqlite3.connect(TOKENS_DB_PATH)
-    c = conn.cursor()
+    conn = None
     try:
+        conn = sqlite3.connect(TOKENS_DB_PATH)
+        c = conn.cursor()
         c.execute("""SELECT 1 FROM tokens WHERE token=? """, (token,))
         return c.fetchone() is not None
     except Exception as e:
         print(f"Failed to check tokens table: {e}")
         return False
     finally:
-        conn.close()
+        if conn:
+            conn.close()
 
 def Set_Name(token: str, deviceName: str) -> bool:
-    conn = sqlite3.connect(TOKENS_DB_PATH)
-    c = conn.cursor()
+    if not token or not deviceName:
+        return False
+    conn = None
     try:
+        conn = sqlite3.connect(TOKENS_DB_PATH)
+        c = conn.cursor()
         c.execute("UPDATE tokens SET deviceName = ? WHERE token = ?", (deviceName, token))
         conn.commit()
         return c.rowcount == 1
@@ -315,11 +323,26 @@ def Set_Name(token: str, deviceName: str) -> bool:
         print(f"Failed to set name: {e}")
         return False
     finally:
-        conn.close()
+        if conn:
+            conn.close()
 
 def Get_Devices(current_token: str) -> list[dict]:
-    conn = sqlite3.connect(TOKENS_DB_PATH)
+    """
+    Name: Get_Devices
+
+    Function description: 
+        Will return all rows in the db,along with an extra column per row indicating which device matches the given token
+
+    Inputs: 
+            current_token : the token given by the user, indicating which device is the current device
+
+    Return value: all rows in the db, along with an extra column per row indicating which device matches the given token
+            
+    """
+    conn = None
     try:
+        conn = sqlite3.connect(TOKENS_DB_PATH)
+        cur = conn.cursor()
         rows = conn.execute(
             "SELECT rowid, deviceName, pairedTime, (token = ?) "
             "FROM tokens ORDER BY pairedTime DESC",
@@ -335,12 +358,14 @@ def Get_Devices(current_token: str) -> list[dict]:
             for row in rows
         ]
     finally:
-        conn.close()
+        if conn:
+            conn.close()
 
 def Delete_Devices(ids: list[int]):
-    conn = sqlite3.connect(TOKENS_DB_PATH)
-    ids = set(ids)
+    conn = None
     try:
+        conn = sqlite3.connect(TOKENS_DB_PATH)
+        ids = set(ids)
         c = conn.cursor()
         c.executemany(
             "DELETE FROM tokens WHERE rowid = ?",
@@ -350,4 +375,5 @@ def Delete_Devices(ids: list[int]):
 
         return c.rowcount
     finally:
-        conn.close()
+        if conn:
+            conn.close()
