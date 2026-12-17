@@ -63,11 +63,15 @@ def Update_Files_Table(conn: sqlite3.Connection) -> None:
 
     if set(currentColumns) == set(FILES_COLUMNS) and "UNIQUE (fileLocation, fileName)" in row[0]:
         return
-
+    
+    conn.create_function("parent_dir", 1, lambda p: str(Path(p).parent))
+    
     selectParts = []
     for col in FILES_COLUMNS:
         if col in currentColumns:
             selectParts.append(col)
+        elif col == "fileLocation" and "filePath" in currentColumns:
+            selectParts.append("parent_dir(filePath)")
         elif col in FILES_DEFAULTS:
             selectParts.append(FILES_DEFAULTS[col])
         else:
