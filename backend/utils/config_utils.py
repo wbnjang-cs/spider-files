@@ -12,6 +12,16 @@ CONFIG_DIR.mkdir(exist_ok=True)
 
 CONFIG_PATH = CONFIG_DIR / "config.json"
 
+def Create_Default_Config() -> dict:
+    defaultSavePath = Path.home() / "Downloads"
+    data = {
+        "save path": str(defaultSavePath),
+        "pairing enabled": True
+    }
+    with open(CONFIG_PATH, 'w') as f:
+        json.dump(data, f, indent=4)
+    return data
+
 def InitializeConfig() -> dict:
     """
     Name: InitializeConfig
@@ -32,23 +42,20 @@ def InitializeConfig() -> dict:
 
     #If config file doesn't exist inside myDrive/config directory, make a default config file
     if not CONFIG_PATH.exists():
-        #Find a path to a directory for default uploads at myDrive/default_uploads
-        defaultSavePath = Path.home() / "Downloads"
-
-        #set the save path to myDrive/default_uploads
-        data = {
-            "save path" : str(defaultSavePath),
-            "pairing enabled" : True
-        }
-        # Creates the config file with the default save path saved at myDrive/config/config.json
-        with open(CONFIG_PATH, 'w') as f:
-            json.dump(data, f, indent=4)
-        return data
+        return Create_Default_Config()
         
     else:
-        with open(CONFIG_PATH, "r") as configFile:
-            data = json.load(configFile)
-            return data
+        try:
+            with open(CONFIG_PATH, "r") as configFile:
+                data = json.load(configFile)
+            if isinstance(data, dict):
+                return data
+            print("config is not a dict. overwriting with default")
+        except json.JSONDecodeError:
+            print("InitializeConfig: config file is corrupt, overwriting with default")
+        
+        return Create_Default_Config()
+        
 
 #End of InitializeConfig()=======================================================================================
 

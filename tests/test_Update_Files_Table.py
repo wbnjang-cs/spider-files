@@ -5,19 +5,6 @@ import utils.db_utils as d
 from unittest.mock import MagicMock
 
 @pytest.fixture
-def temp_db(tmp_path, monkeypatch):
-    db_file = tmp_path / "test_files.db"
-    monkeypatch.setattr(d, "FILES_DB_PATH", db_file)
-    d.Initialize_Files_Database()
-    return pathlib.Path(db_file)
-
-@pytest.fixture
-def conn(temp_db):
-    conn = sqlite3.connect(temp_db)
-    yield conn
-    conn.close()
-
-@pytest.fixture
 def mem_conn():
     conn = sqlite3.connect(":memory:")
     yield conn
@@ -31,14 +18,14 @@ def test_Update_Files_Table(mem_conn):
     ).fetchone()
     assert row is None
 
-def test_Files_Table_Is_Up_To_Date(conn):
+def test_Files_Table_Is_Up_To_Date(files_conn):
     query = "SELECT rootpage, sql FROM sqlite_master WHERE type='table' AND name='files'"
 
-    before = conn.execute(query).fetchone()
+    before = files_conn.execute(query).fetchone()
 
-    d.Update_Files_Table(conn)
+    d.Update_Files_Table(files_conn)
 
-    after = conn.execute(query).fetchone()
+    after = files_conn.execute(query).fetchone()
 
     assert after == before
 
