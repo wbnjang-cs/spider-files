@@ -86,27 +86,32 @@ def UpdateSavePath(savePath: Path) ->  None:
     """
     global _CONFIG_DATA
     #If the path the user gave does not exist, raise an error
-    if not savePath.exists():
-        print("UpdateSavePath : That directory does not exist. Try again please.")
+    if not savePath.exists() or not savePath.is_dir():
+        print("UpdateSavePath : That path is not valid. Try again please.")
         raise HTTPException(status_code=404, detail="That directory does not exist. Try again please.")
 
-    if CONFIG_PATH.exists():
-        try:
-            resolvedPath = str(savePath.resolve())
-            _CONFIG_DATA["save path"] = resolvedPath
+    
 
-            with open(CONFIG_PATH, 'w') as f:
-                json.dump(_CONFIG_DATA, f, indent=4)
-            
+    try:
+        if not CONFIG_PATH.exists():
             _CONFIG_DATA = InitializeConfig()
 
-        #If any part of writing to config file fails, raise an error
-        except Exception as e:
-            print(f"UpdateSavePath: failed to save path: {e}")
-            raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
-    else:
-        print("UpdateSavePath: Config File can't be found. Please restart app.")
-        raise HTTPException(status_code=500, detail="Config File can't be found")
+        resolvedPath = str(savePath.resolve())
+        newData = {**_CONFIG_DATA, "save path": resolvedPath}
+
+        #Write to a temp file first so a failed write leaves config.json untouched
+        tempPath = CONFIG_PATH.with_suffix(".tmp")
+        with open(tempPath, 'w') as f:
+            json.dump(newData, f, indent=4)
+        os.replace(tempPath, CONFIG_PATH)
+
+        _CONFIG_DATA = InitializeConfig()
+
+    #If any part of writing to config file fails, raise an error
+    except Exception as e:
+        print(f"UpdateSavePath: failed to save path: {e}. Please restart the application")
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
 #End of CheckPathAndUpdate =========================================================================================================
     
 
@@ -122,9 +127,12 @@ def GetSavePath() -> Path:
         savePath: A Path that is the save path saved inside the config.json folder
 
     """
-    
+    savePath = Path(_CONFIG_DATA["save path"])
 
-    return Path(_CONFIG_DATA["save path"])
+    if not savePath.is_dir():
+        raise HTTPException(status_code=409, detail="Your save folder no longer exists. Please pick a different one.")
+    
+    return savePath
 #End of GetSavePath ========================================================================================================================
 
 def SetPairingEnabled(enabled: bool) -> None:
@@ -140,9 +148,27 @@ def SetPairingEnabled(enabled: bool) -> None:
     Return value: None
     """
     global _CONFIG_DATA
-    _CONFIG_DATA["pairing enabled"] = enabled
-    with open(CONFIG_PATH, 'w') as f:
-        json.dump(_CONFIG_DATA, f, indent=4)
+
+    try:
+        if not CONFIG_PATH.exists():
+            _CONFIG_DATA = InitializeConfig()
+
+        newData = {**_CONFIG_DATA, "pairing enabled": enabled}
+
+        #Write to a temp file first so a failed write leaves config.json untouched
+        tempPath = CONFIG_PATH.with_suffix(".tmp")
+        with open(tempPath, 'w') as f:
+            json.dump(newData, f, indent=4)
+        os.replace(tempPath, CONFIG_PATH)
+
+        _CONFIG_DATA = InitializeConfig()
+
+    #If any part of writing to config file fails, raise an error
+    except Exception as e:
+        if not enabled:
+            _CONFIG_DATA["pairing enabled"] = False
+        print(f"SetPairingEnabled: failed to save: {e}. Please restart the application")
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 #End of SetPairingEnabled ==================================================================================================
 
 def GetPairingEnabled() -> bool:

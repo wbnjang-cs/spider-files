@@ -38,6 +38,7 @@ def tokens_conn(temp_tokens_db):
 @pytest.fixture
 def temp_savePath(tmp_path, monkeypatch):
     temp_save_path = tmp_path / "Downloads"
+    temp_save_path.mkdir(parents=True)
     monkeypatch.setattr(c.Path, "home", lambda: tmp_path)
     return temp_save_path
 
